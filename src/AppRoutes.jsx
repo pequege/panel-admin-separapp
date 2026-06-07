@@ -1,9 +1,13 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./config/firebase";
+import { auth, db } from "./config/firebase";
+import { doc, getDoc } from "firebase/firestore";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import { HomePromotor } from "./pages/Promotor/HomePromotor";
+import { HomeVecino } from "./pages/Vecino/HomeVecino";
+import { HomeManzanero } from "./pages/Manzanero/HomeManzanero";
 
 // Definición de colores
 const colors = {
@@ -21,24 +25,44 @@ const colors = {
 
 function AppRoutes() {
   const [user, setUser] = useState(null);
+  const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        // Obtener el rol del usuario desde Firestore
+        try {
+          const userDoc = await getDoc(doc(db, "usuarios", currentUser.uid));
+          const userData = userDoc.data();
+          const role = userData?.rol || "vecino";
+          
+          setUser(currentUser);
+          setUserRole(role);
+          console.log("Usuario actual:", currentUser.email, "Rol:", role);
+        } catch (error) {
+          console.error("Error al obtener el rol del usuario:", error);
+          setUser(currentUser);
+          setUserRole("vecino"); // Por defecto "vecino"
+        }
+      } else {
+        setUser(null);
+        setUserRole(null);
+      }
       setLoading(false);
-      console.log("Usuario actual:", currentUser);
     });
 
     return unsubscribe;
   }, []);
 
-  const handleAuthSuccess = (authenticatedUser) => {
+  const handleAuthSuccess = (authenticatedUser, role) => {
     setUser(authenticatedUser);
+    setUserRole(role || "vecino");
   };
 
   const handleLogout = () => {
     setUser(null);
+    setUserRole(null);
   };
 
   if (loading) {
@@ -62,9 +86,40 @@ function AppRoutes() {
     <Routes>
       {user ? (
         <>
-          <Route path="/dashboard/*" element={<Dashboard user={user} onLogout={handleLogout} />} />
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          {/* Rutas según el rol del usuario */}
+          {userRole === "admin" && (
+            <Route path="/dashboard/*" element={<Dashboard user={user} onLogout={handleLogout} />} />
+          )}
+          
+          {userRole === "promotor" && (
+            <Route path="/home" element={<HomePromotor user={user} onLogout={handleLogout} />} />
+          )}
+          
+          {userRole === "vecino" && (
+            <Route path="/home" element={<HomeVecino user={user} onLogout={handleLogout} />} />
+          )}
+          
+          {userRole === "manzanero" && (
+            <Route path="/home" element={<HomeManzanero user={user} onLogout={handleLogout} />} />
+          )}
+          
+          {/* Redirecciones según el rol */}
+          <Route 
+            path="/" 
+            element={
+              userRole === "admin" 
+                ? <Navigate to="/dashboard" replace /> 
+                : <Navigate to="/home" replace />
+            } 
+          />
+          <Route 
+            path="*" 
+            element={
+              userRole === "admin" 
+                ? <Navigate to="/dashboard" replace /> 
+                : <Navigate to="/home" replace />
+            } 
+          />
         </>
       ) : (
         <>

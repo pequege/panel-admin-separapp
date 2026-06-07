@@ -29,7 +29,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithPopup,
 } from "firebase/auth";
-import { auth, provider } from "../config/firebase";
+import { auth, provider, db } from "../config/firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 // 1. Definimos un tema personalizado para Separapp (Tonos verdes/eco-friendly)
 const ecoTheme = createTheme({
@@ -74,8 +75,14 @@ export default function Auth({ onAuthSuccess }) {
     try {
       const result = await signInWithPopup(auth, provider);
       console.log("Usuario autenticado:", result.user);
+      
+      // Obtener rol del usuario desde Firestore
+      const userDoc = await getDoc(doc(db, "usuarios", result.user.uid));
+      const userData = userDoc.data();
+      const userRole = userData?.rol || "vecino"; // Por defecto "vecino" si no tiene rol
+      
       if (onAuthSuccess) {
-        onAuthSuccess(result.user);
+        onAuthSuccess(result.user, userRole);
       }
     } catch (error) {
       setError(error.message);
@@ -108,8 +115,14 @@ export default function Auth({ onAuthSuccess }) {
       if (isLogin) {
         const result = await signInWithEmailAndPassword(auth, email, password);
         console.log("Sesión iniciada:", result.user);
+        
+        // Obtener rol del usuario desde Firestore
+        const userDoc = await getDoc(doc(db, "usuarios", result.user.uid));
+        const userData = userDoc.data();
+        const userRole = userData?.rol || "vecino"; // Por defecto "vecino" si no tiene rol
+        
         if (onAuthSuccess) {
-          onAuthSuccess(result.user);
+          onAuthSuccess(result.user, userRole);
         }
       } else {
         const result = await createUserWithEmailAndPassword(
@@ -118,8 +131,28 @@ export default function Auth({ onAuthSuccess }) {
           password
         );
         console.log("Usuario registrado:", result.user);
+        
+        // Crear documento del usuario en Firestore con rol "vecino"
+        const uid = result.user.uid;
+        const usuarioData = {
+          uid,
+          email: result.user.email,
+          rol: "vecino", // Asignar rol de vecino automáticamente
+          nombre: "",
+          apellido: "",
+          dni: null,
+          nick: null,
+          imagen: null,
+          activo: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        await setDoc(doc(db, "usuarios", uid), usuarioData);
+        console.log("Documento de usuario creado en Firestore");
+        
         if (onAuthSuccess) {
-          onAuthSuccess(result.user);
+          onAuthSuccess(result.user, "vecino");
         }
       }
     } catch (error) {
