@@ -7,6 +7,10 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import { HomePromotor } from "./pages/Promotor/HomePromotor";
 import { HomeVecino } from "./pages/Vecino/HomeVecino";
+import { MaterialEducativoVecino } from "./pages/Vecino/MaterialEducativoVecino/MaterialEducativoVecino";
+import { EventosVecino } from "./pages/Vecino/EventosVecino";
+import { BeneficiosVecino } from "./pages/Vecino/BeneficiosVecino";
+import { OtrasOpcionesVecino } from "./pages/Vecino/OtrasOpcionesVecino";
 import { HomeManzanero } from "./pages/Manzanero/HomeManzanero";
 
 // Definición de colores
@@ -96,7 +100,13 @@ function AppRoutes() {
           )}
           
           {userRole === "vecino" && (
-            <Route path="/home" element={<HomeVecino user={user} onLogout={handleLogout} />} />
+            <>
+              <Route path="/home" element={<HomeVecino user={user} onLogout={handleLogout} />} />
+              <Route path="/home/material-educativo" element={<MaterialEducativoVecino />} />
+              <Route path="/home/eventos" element={<EventosVecino />} />
+              <Route path="/home/beneficios" element={<BeneficiosVecino />} />
+              <Route path="/home/otras-opciones" element={<OtrasOpcionesVecino />} />
+            </>
           )}
           
           {userRole === "manzanero" && (
